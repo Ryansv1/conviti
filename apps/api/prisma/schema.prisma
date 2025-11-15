@@ -1,0 +1,70 @@
+generator client {
+  provider   = "prisma-client"
+  output     = "../generated/prisma"
+  runtime    = "nodejs"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events Event[]
+}
+
+model Event {
+  id              String   @id @default(cuid())
+  ownerId         String
+  title           String   @db.VarChar(130)
+  description     String   @db.VarChar(500)
+  date            DateTime @db.Timestamptz(3)
+  lat             Float?
+  long            Float?
+  address         String?  @db.VarChar(200)
+  backgroundImage String?
+  isPrivate       Boolean  @default(false)
+  password        String?  @db.VarChar(32)
+  slug            String   @unique @db.VarChar(100)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  owner           User     @relation(fields: [ownerId], references: [id])
+  chronogram      Chronogram?
+  participants    Participant[]
+}
+
+model Chronogram {
+  id      String   @id @default(cuid())
+  eventId String   @unique
+
+  event   Event    @relation(fields: [eventId], references: [id])
+  steps   ChronogramStep[]
+}
+
+model ChronogramStep {
+  id           String   @id @default(cuid())
+  chronogramId String
+  name         String
+  time         DateTime @db.Timetz()
+
+  chronogram   Chronogram @relation(fields: [chronogramId], references: [id])
+}
+
+model Participant {
+  id       String   @id @default(cuid())
+  eventId  String
+  name     String
+  passCode String   @db.VarChar(8)
+
+  event    Event @relation(fields: [eventId], references: [id])
+}
